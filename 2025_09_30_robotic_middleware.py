@@ -14,7 +14,7 @@ ROBOT_IP_ADDRESS = '192.168.58.2'
 # MQTT_ENDPOINT = 'mqtt://admin:123456@100.99.22.52:5552/'
 
 # MQTT_ENDPOINT = 'mqtt://127.0.0.1:1883'
-# MQTT_ENDPOINT = 'mqtt://10.17.0.238:1883' 
+# MQTT_ENDPOINT = 'mqtt://10.17.0.238:1883'
 # tcp_ip = '10.17.0.238'
 tcp_ip = 'localhost'
 robot = Robot.RPC(ROBOT_IP_ADDRESS)
@@ -24,6 +24,13 @@ robot.SetSpeed(50)
 publisher_client = None
 black_index = 0
 white_index = 0
+# Robot configuration (can be updated via commands)
+robot_config = {
+    "speed": 50,
+    "gripper_speed": 50,
+    "gripper_force": 50,
+    "max_speed": 100
+}
 
 # async def init_publisher():
 #     """Khởi tạo MQTT publisher"""
@@ -189,8 +196,8 @@ async def attack_async(from_piece, _from, to_piece, to, goal_id=None):
     x2, y2, z2 = convert_chessboard_to_robot(to_piece, to)
     print(from_piece, x1, y1, z1)
     print(to_piece, x2, y2, z2)
- 
-    # Các vị trí đã định nghĩa
+
+    # Các vị trí nghĩa địa
     p0 = [160, 160, 250, -179.000, -0.964, -139.097]
     p1 = [x2, y2, 140, -179.000, -0.964, -139.097]
     p2 = [x2, y2, z2, -179.000, -0.964, -139.097]
@@ -216,7 +223,7 @@ async def attack_async(from_piece, _from, to_piece, to, goal_id=None):
     gripper_block = 1
     tool_id = 1
     user = 1
-    vel = 100.0
+    vel = float(robot_config['max_speed'])
     blendR = 0.0
 
     print("Starting attack sequence...")
@@ -224,7 +231,7 @@ async def attack_async(from_piece, _from, to_piece, to, goal_id=None):
     # await pub_feedback(goal_id=goal_id, step="preparing", step_details="moving_to_home_position", progress=0.05,
                     #    estimated_time=14.0, position_info={"moving_to": "home", "purpose": "preparation"})
     robot.MoveL(desc_pos=p0, tool=tool_id, user=user, vel=vel, blendR=blendR)
-    error = robot.MoveGripper(gripper_id, 0, 50, 50, gripper_max_time, gripper_block, 0, 0, 0, 0)
+    error = robot.MoveGripper(gripper_id, 0, robot_config['gripper_speed'], robot_config['gripper_force'], gripper_max_time, gripper_block, 0, 0, 0, 0)
 
     # 2. Di chuyển tới vị trí quân địch (trên cao)
     # await pub_feedback(goal_id=goal_id, step="approaching_target", step_details="navigating_to_enemy_piece",
@@ -241,7 +248,7 @@ async def attack_async(from_piece, _from, to_piece, to, goal_id=None):
     # await pub_feedback(goal_id=goal_id, step="capturing", step_details="gripping_enemy_piece", progress=0.35,
                     #    estimated_time=8.0,
                     #    position_info={"moving_to": f"enemy_position_{to_piece}", "purpose": "grip_enemy_piece"})
-    error = robot.MoveGripper(gripper_id, 80, 50, 50, gripper_max_time, gripper_block, 0, 0, 0, 0)
+    error = robot.MoveGripper(gripper_id, 80, robot_config['gripper_speed'], robot_config['gripper_force'], gripper_max_time, gripper_block, 0, 0, 0, 0)
 
     # # 5. Nâng quân địch lên và di chuyển về vị trí cũ
     # await pub_feedback(goal_id=goal_id, step="removing_captured_piece", step_details="lifting_captured_piece",
@@ -249,7 +256,7 @@ async def attack_async(from_piece, _from, to_piece, to, goal_id=None):
                     #    position_info={"moving_to": f"enemy_position_{to_piece}", "purpose": "lift_captured_piece"})
     robot.MoveL(desc_pos=p1, tool=tool_id, user=user, vel=vel, blendR=blendR)
 
-    # # # 6. Di chuyển và thả quân địch vào nghĩa địa (trên cao)
+    # # # 6. Di chuyển về thả quân địch vào nghĩa địa (trên cao)
     # # await pub_feedback(goal_id=goal_id, step="removing_captured_piece", step_details="moving_to_disposal_area",
     #                    progress=0.50, estimated_time=6.0,
     #                    position_info={"moving_to": "disposal_area", "purpose": "move_to_disposal"})
@@ -265,7 +272,7 @@ async def attack_async(from_piece, _from, to_piece, to, goal_id=None):
     # await pub_feedback(goal_id=goal_id, step="removing_captured_piece", step_details="releasing_captured_piece",
                     #    progress=0.60, estimated_time=4.5,
                     #    position_info={"moving_to": "disposal_area", "purpose": "release_captured_piece"})
-    error = robot.MoveGripper(gripper_id, 0, 50, 50, gripper_max_time, gripper_block, 0, 0, 0, 0)
+    error = robot.MoveGripper(gripper_id, 0, robot_config['gripper_speed'], robot_config['gripper_force'], gripper_max_time, gripper_block, 0, 0, 0, 0)
 
     # # 9. Nâng lên khỏi nghĩa địa
     # await pub_feedback(goal_id=goal_id, step="preparing_own_piece", step_details="lifting_from_disposal", progress=0.65,
@@ -289,7 +296,7 @@ async def attack_async(from_piece, _from, to_piece, to, goal_id=None):
     # await pub_feedback(goal_id=goal_id, step="moving_own_piece", step_details="gripping_own_piece", progress=0.85,
                     #    estimated_time=2.0,
                     #    position_info={"moving_to": f"own_position_{from_piece}", "purpose": "grip_own_piece"})
-    error = robot.MoveGripper(gripper_id, 80, 50, 50, gripper_max_time, gripper_block, 0, 0, 0, 0)
+    error = robot.MoveGripper(gripper_id, 80, robot_config['gripper_speed'], robot_config['gripper_force'], gripper_max_time, gripper_block, 0, 0, 0, 0)
 
     # # 14. Nâng quân mình lên
     # await pub_feedback(goal_id=goal_id, step="moving_own_piece", step_details="lifting_own_piece", progress=0.87,
@@ -313,7 +320,7 @@ async def attack_async(from_piece, _from, to_piece, to, goal_id=None):
     # await pub_feedback(goal_id=goal_id, step="placing_own_piece", step_details="placing_piece_at_destination",
                     #    progress=0.98, estimated_time=0.5,
                     #    position_info={"moving_to": "destination_square", "purpose": "place_own_piece"})
-    error = robot.MoveGripper(gripper_id, 0, 50, 50, gripper_max_time, gripper_block, 0, 0, 0, 0)
+    error = robot.MoveGripper(gripper_id, 0, robot_config['gripper_speed'], robot_config['gripper_force'], gripper_max_time, gripper_block, 0, 0, 0, 0)
 
     # 18. Quay về home
     # await pub_result(goal_id=goal_id, step="move_completed", step_details="attack_sequence_finished", progress=1.0,
@@ -326,10 +333,10 @@ async def attack_async(from_piece, _from, to_piece, to, goal_id=None):
 
 async def move_async(from_piece, _from, to_piece, to, goal_id=None):
     """Async version of move function"""
-    x1, y1, z1 = convert_chessboard_to_robot(from_piece, _from) 
+    x1, y1, z1 = convert_chessboard_to_robot(from_piece, _from)
     x2, y2, z2 = convert_chessboard_to_robot("none_none", to)
 
-    # Các vị trí đã định nghĩa
+    # Các vị trí định nghĩa
     p0 = [160, 160, 250, -179.000, -0.964, -139.097]
     p1 = [x1, y1, 140, -179.000, -0.964, -139.097]
     p2 = [x1, y1, z1, -179.000, -0.964, -139.097]
@@ -342,7 +349,7 @@ async def move_async(from_piece, _from, to_piece, to, goal_id=None):
     gripper_block = 1
     tool_id = 1
     user = 1
-    vel = 100.0
+    vel = float(robot_config['max_speed'])
     blendR = 0.0
 
     print("Starting attack sequence...")
@@ -350,13 +357,13 @@ async def move_async(from_piece, _from, to_piece, to, goal_id=None):
     # await pub_feedback(goal_id=goal_id, step="preparing", step_details="moving_to_home_position", progress=0.05,
                     #    estimated_time=14.0, position_info={"moving_to": "home", "purpose": "preparation"})
     robot.MoveL(desc_pos=p0, tool=tool_id, user=user, vel=vel, blendR=blendR)
-    error = robot.MoveGripper(gripper_id, 0, 50, 50, gripper_max_time, gripper_block, 0, 0, 0, 0)
+    error = robot.MoveGripper(gripper_id, 0, robot_config['gripper_speed'], robot_config['gripper_force'], gripper_max_time, gripper_block, 0, 0, 0, 0)
 
     # 1. di chuyen den quan can gap (tren cao)
     # await pub_feedback(goal_id=goal_id, step=f"moving_{from_piece}", step_details=f"approaching_{from_piece}", progress=0.75,
                     #    estimated_time=3.0,
                     #    position_info={"moving_to": f"{to}", "purpose": f"approach_{from_piece}"})
-    robot.MoveL(desc_pos=p1, tool=tool_id, user=user, vel=vel, blendR=blendR) 
+    robot.MoveL(desc_pos=p1, tool=tool_id, user=user, vel=vel, blendR=blendR)
     # 2. gap quan minh
     # await pub_feedback(goal_id=goal_id, step=f"moving_{from_piece}", step_details=f"lowering_to_{from_piece}", progress=0.80,
                     #    estimated_time=2.5,
@@ -365,7 +372,7 @@ async def move_async(from_piece, _from, to_piece, to, goal_id=None):
     # await pub_feedback(goal_id=goal_id, step=f"moving_{from_piece}", step_details=f"gripping_{from_piece}", progress=0.85,
                     #    estimated_time=2.0,
                     #    position_info={"moving_to": f"own_position_{from_piece}", "purpose": f"grip_{from_piece}"})
-    error = robot.MoveGripper(gripper_id, 80, 50, 50, gripper_max_time, gripper_block, 0, 0, 0, 0)
+    error = robot.MoveGripper(gripper_id, 80, robot_config['gripper_speed'], robot_config['gripper_force'], gripper_max_time, gripper_block, 0, 0, 0, 0)
 
     # 3. nang quan minh len
     # await pub_feedback(goal_id=goal_id, step=f"moving_{from_piece}", step_details=f"lifting_{from_piece}", progress=0.87,
@@ -387,7 +394,7 @@ async def move_async(from_piece, _from, to_piece, to, goal_id=None):
     # await pub_feedback(goal_id=goal_id, step=f"placing_{from_piece}", step_details=f"placing_piece_at_{to}",
                     #    progress=0.98, estimated_time=0.5,
                     #    position_info={"moving_to": f"{to}", "purpose": f"place_{from_piece}_at_{to}"})
-    error = robot.MoveGripper(gripper_id, 0, 50, 50, gripper_max_time, gripper_block, 0, 0, 0, 0)
+    error = robot.MoveGripper(gripper_id, 0, robot_config['gripper_speed'], robot_config['gripper_force'], gripper_max_time, gripper_block, 0, 0, 0, 0)
 
     # 6. nang len khoi ban co
     # await pub_feedback(goal_id=goal_id, step="finalizing", step_details=f"lifting_from_{to}", progress=0.99,
@@ -407,15 +414,15 @@ async def move_async(from_piece, _from, to_piece, to, goal_id=None):
 async def kingside_castle_async(from_piece, _from, to_piece, to, goal_id=None):
 
 
-    x1, y1, z1 = convert_chessboard_to_robot(from_piece, _from)  
+    x1, y1, z1 = convert_chessboard_to_robot(from_piece, _from)
     x2, y2, z2 = convert_chessboard_to_robot(to_piece, to)
     print(from_piece, x1, y1, z1)
     print(to_piece, x2, y2, z2)
 
     """Async version of castle function"""
-    # Các vị trí đã định nghĩa
+    # Các vị trí nghĩa địa
     p0 = [160, 160, 250, -179.000, -0.964, -139.097]
-    
+
     if split_piece_color(from_piece) == 'white':
         p1 = [x1, y1, 140 , -179.000, -0.964, -139.097]
         p2 = [x1, y1, z1, -179.000, -0.964, -139.097]
@@ -446,7 +453,7 @@ async def kingside_castle_async(from_piece, _from, to_piece, to, goal_id=None):
     gripper_block = 1
     tool_id = 1
     user = 1
-    vel = 100.0
+    vel = float(robot_config['max_speed'])
     blendR = 0.0
 
     print("Starting castle sequence...")
@@ -454,7 +461,7 @@ async def kingside_castle_async(from_piece, _from, to_piece, to, goal_id=None):
     # await pub_feedback(goal_id=goal_id, step="preparing", step_details="moving_to_home_position", progress=0.05,
                         # estimated_time=14.0, position_info={"moving_to": "home", "purpose": "preparation"})
     robot.MoveL(desc_pos=p0, tool=tool_id, user=user, vel=vel, blendR=blendR)
-    error = robot.MoveGripper(gripper_id, 0, 50, 50, gripper_max_time, gripper_block, 0, 0, 0, 0)
+    error = robot.MoveGripper(gripper_id, 0, robot_config['gripper_speed'], robot_config['gripper_force'], gripper_max_time, gripper_block, 0, 0, 0, 0)
 
         # 2. toi cho quan King
     # await pub_feedback(goal_id=goal_id, step="approaching_target", step_details="navigating_to_King_piece",
@@ -469,7 +476,7 @@ async def kingside_castle_async(from_piece, _from, to_piece, to, goal_id=None):
     # await pub_feedback(goal_id=goal_id, step="capturing", step_details="gripping_King_piece", progress=0.35,
                         # estimated_time=8.0,
                         # position_info={"moving_to": "King_position_", "purpose": "grip_King_piece"})
-    error = robot.MoveGripper(gripper_id, 80, 50, 50, gripper_max_time, gripper_block, 0, 0, 0, 0)
+    error = robot.MoveGripper(gripper_id, 80, robot_config['gripper_speed'], robot_config['gripper_force'], gripper_max_time, gripper_block, 0, 0, 0, 0)
         # # 5. Nâng quân king lên
     # await pub_feedback(goal_id=goal_id, step="moving_King_piece", step_details="lifting_King_piece",
                         # progress=0.40, estimated_time=7.0,
@@ -482,7 +489,7 @@ async def kingside_castle_async(from_piece, _from, to_piece, to, goal_id=None):
                         # position_info={"moving_to": f"{king_position}", "purpose": "move_to_disposal"})
     robot.MoveL(desc_pos=p3, tool=tool_id, user=user, vel=vel, blendR=blendR)
 
-        # # 7. Hạ xuống thả quân 
+        # # 7. Hạ xuống thả quân
     # await pub_feedback(goal_id=goal_id, step="moving_King_piece", step_details=f"placing_in_{king_position}",
                         # progress=0.55, estimated_time=5.0,
                         # position_info={"moving_to": f"{king_position}", "purpose": "lowering_King_piece"})
@@ -490,7 +497,7 @@ async def kingside_castle_async(from_piece, _from, to_piece, to, goal_id=None):
     # await pub_feedback(goal_id=goal_id, step="moving_King_piece", step_details="releasing_King_piece",
                         # progress=0.60, estimated_time=4.5,
                         # position_info={"moving_to": f"{king_position}", "purpose": "release_King_piece"})
-    error = robot.MoveGripper(gripper_id, 0, 50, 50, gripper_max_time, gripper_block, 0, 0, 0, 0)
+    error = robot.MoveGripper(gripper_id, 0, robot_config['gripper_speed'], robot_config['gripper_force'], gripper_max_time, gripper_block, 0, 0, 0, 0)
     # await pub_feedback(goal_id=goal_id, step="preparing_Rook_piece", step_details=f"waiting_from_{king_position}", progress=0.65,
                         # estimated_time=4.0,
                         # position_info={"moving_to": f"{rook_position}", "purpose": "prepare_for_Rook_piece"})
@@ -510,7 +517,7 @@ async def kingside_castle_async(from_piece, _from, to_piece, to, goal_id=None):
     # await pub_feedback(goal_id=goal_id, step="moving_Rook_piece", step_details="gripping_Rook_piece", progress=0.85,
                         # estimated_time=2.0,
                         # position_info={"moving_to": f"{rook_position}", "purpose": "grip_Rook_piece"})
-    error = robot.MoveGripper(gripper_id, 80, 50, 50, gripper_max_time, gripper_block, 0, 0, 0, 0)
+    error = robot.MoveGripper(gripper_id, 80, robot_config['gripper_speed'], robot_config['gripper_force'], gripper_max_time, gripper_block, 0, 0, 0, 0)
 
         # # 13. Nâng quân Rook lên
     # await pub_feedback(goal_id=goal_id, step="moving_Rook_piece", step_details="lifting_Rook_piece", progress=0.87,
@@ -518,7 +525,7 @@ async def kingside_castle_async(from_piece, _from, to_piece, to, goal_id=None):
                         # position_info={"moving_to": f"{rook_position}", "purpose": "lift_Rook_piece"})
     rtn = robot.MoveL(desc_pos=p5, tool=tool_id, user=user, vel=vel, blendR=blendR)
 
-        # 15. Di chuyển đến vị trí d1 hoac d8 (tren cao)
+        # 15. Di chuyển đến vị trí d1 hoặc d8 (trên cao)
     # await pub_feedback(goal_id=goal_id, step="placing_Rook_piece", step_details=f"moving_to_{rook_position}", progress=0.90,
                         # estimated_time=1.5,
                         # position_info={"moving_to": f"{rook_position}", "purpose": f"approach_{rook_position}"})
@@ -532,7 +539,7 @@ async def kingside_castle_async(from_piece, _from, to_piece, to, goal_id=None):
     # await pub_feedback(goal_id=goal_id, step="placing_Rook_piece", step_details=f"placing_piece_at_{rook_position}",
                         # progress=0.98, estimated_time=0.5,
                         # position_info={"moving_to": f"{rook_position}", "purpose": "place_Rook_piece"})
-    error = robot.MoveGripper(gripper_id, 0, 50, 50, gripper_max_time, gripper_block, 0, 0, 0, 0)
+    error = robot.MoveGripper(gripper_id, 0, robot_config['gripper_speed'], robot_config['gripper_force'], gripper_max_time, gripper_block, 0, 0, 0, 0)
 
         # 18. Nâng lên khỏi bàn cờ
     # await pub_feedback(goal_id=goal_id, step="finalizing", step_details=f"lifting_from_{rook_position}", progress=0.99,
@@ -552,15 +559,15 @@ async def kingside_castle_async(from_piece, _from, to_piece, to, goal_id=None):
 async def queenside_castle_async(from_piece, _from, to_piece, to, goal_id=None):
 
 
-    x1, y1, z1 = convert_chessboard_to_robot(from_piece, _from)  
+    x1, y1, z1 = convert_chessboard_to_robot(from_piece, _from)
     x2, y2, z2 = convert_chessboard_to_robot(to_piece, to)
     print(from_piece, x1, y1, z1)
     print(to_piece, x2, y2, z2)
 
     """Async version of castle function"""
-    # Các vị trí đã định nghĩa
+    # Các vị trí định nghĩa
     p0 = [160, 160, 250, -179.000, -0.964, -139.097]
-    
+
     if split_piece_color(from_piece) == 'white':
         p1 = [x1, y1, 140 , -179.000, -0.964, -139.097]
         p2 = [x1, y1, z1, -179.000, -0.964, -139.097]
@@ -571,7 +578,7 @@ async def queenside_castle_async(from_piece, _from, to_piece, to, goal_id=None):
         p7 = [140, 20, 140, -179.000, -0.964, -139.097]
         p8 = [140, 20, z2, -179.000, -0.964, -139.097]
         king_position = "c1"
-        rook_position = "d1" 
+        rook_position = "d1"
     else:
         p1 = [x1, y1, 140 , -179.000, -0.964, -139.097]
         p2 = [x1, y1, z1, -179.000, -0.964, -139.097]
@@ -590,7 +597,7 @@ async def queenside_castle_async(from_piece, _from, to_piece, to, goal_id=None):
     gripper_block = 1
     tool_id = 1
     user = 1
-    vel = 100.0
+    vel = float(robot_config['max_speed'])
     blendR = 0.0
 
     print("Starting attack sequence...")
@@ -598,7 +605,7 @@ async def queenside_castle_async(from_piece, _from, to_piece, to, goal_id=None):
     # await pub_feedback(goal_id=goal_id, step="preparing", step_details="moving_to_home_position", progress=0.05,
                     #    estimated_time=14.0, position_info={"moving_to": "home", "purpose": "preparation"})
     robot.MoveL(desc_pos=p0, tool=tool_id, user=user, vel=vel, blendR=blendR)
-    error = robot.MoveGripper(gripper_id, 0, 50, 50, gripper_max_time, gripper_block, 0, 0, 0, 0)
+    error = robot.MoveGripper(gripper_id, 0, robot_config['gripper_speed'], robot_config['gripper_force'], gripper_max_time, gripper_block, 0, 0, 0, 0)
 
     # 2. toi cho quan King
     # await pub_feedback(goal_id=goal_id, step="approaching_target", step_details="navigating_to_King_piece",
@@ -613,7 +620,7 @@ async def queenside_castle_async(from_piece, _from, to_piece, to, goal_id=None):
     # await pub_feedback(goal_id=goal_id, step="capturing", step_details="gripping_King_piece", progress=0.35,
                     #    estimated_time=8.0,
                     #    position_info={"moving_to": "King_position_", "purpose": "grip_King_piece"})
-    error = robot.MoveGripper(gripper_id, 80, 50, 50, gripper_max_time, gripper_block, 0, 0, 0, 0)
+    error = robot.MoveGripper(gripper_id, 80, robot_config['gripper_speed'], robot_config['gripper_force'], gripper_max_time, gripper_block, 0, 0, 0, 0)
     # # 5. Nâng quân king lên
     # await pub_feedback(goal_id=goal_id, step="moving_King_piece", step_details="lifting_King_piece",
                     #    progress=0.40, estimated_time=7.0,
@@ -626,7 +633,7 @@ async def queenside_castle_async(from_piece, _from, to_piece, to, goal_id=None):
                     #    position_info={"moving_to": f"{king_position}", "purpose": "move_to_disposal"})
     robot.MoveL(desc_pos=p3, tool=tool_id, user=user, vel=vel, blendR=blendR)
 
-    # # 7. Hạ xuống thả quân 
+    # # 7. Hạ xuống thả quân
     # await pub_feedback(goal_id=goal_id, step="moving_King_piece", step_details=f"placing_in_{king_position}",
                     #    progress=0.55, estimated_time=5.0,
                     #    position_info={"moving_to": f"{king_position}", "purpose": "lowering_King_piece"})
@@ -634,7 +641,7 @@ async def queenside_castle_async(from_piece, _from, to_piece, to, goal_id=None):
     # await pub_feedback(goal_id=goal_id, step="moving_King_piece", step_details="releasing_King_piece",
                     #    progress=0.60, estimated_time=4.5,
                     #    position_info={"moving_to": f"{king_position}", "purpose": "release_King_piece"})
-    error = robot.MoveGripper(gripper_id, 0, 50, 50, gripper_max_time, gripper_block, 0, 0, 0, 0)
+    error = robot.MoveGripper(gripper_id, 0, robot_config['gripper_speed'], robot_config['gripper_force'], gripper_max_time, gripper_block, 0, 0, 0, 0)
     # await pub_feedback(goal_id=goal_id, step="preparing_Rook_piece", step_details=f"waiting_from_{king_position}", progress=0.65,
                     #    estimated_time=4.0,
                     #    position_info={"moving_to": f"{rook_position}", "purpose": "prepare_for_Rook_piece"})
@@ -654,7 +661,7 @@ async def queenside_castle_async(from_piece, _from, to_piece, to, goal_id=None):
     # await pub_feedback(goal_id=goal_id, step="moving_Rook_piece", step_details="gripping_Rook_piece", progress=0.85,
                     #    estimated_time=2.0,
                     #    position_info={"moving_to": f"{rook_position}", "purpose": "grip_Rook_piece"})
-    error = robot.MoveGripper(gripper_id, 80, 50, 50, gripper_max_time, gripper_block, 0, 0, 0, 0)
+    error = robot.MoveGripper(gripper_id, 80, robot_config['gripper_speed'], robot_config['gripper_force'], gripper_max_time, gripper_block, 0, 0, 0, 0)
 
     # # 13. Nâng quân Rook lên
     # await pub_feedback(goal_id=goal_id, step="moving_Rook_piece", step_details="lifting_Rook_piece", progress=0.87,
@@ -662,7 +669,7 @@ async def queenside_castle_async(from_piece, _from, to_piece, to, goal_id=None):
                     #    position_info={"moving_to": f"{rook_position}", "purpose": "lift_Rook_piece"})
     rtn = robot.MoveL(desc_pos=p5, tool=tool_id, user=user, vel=vel, blendR=blendR)
 
-    # 15. Di chuyển đến vị trí d1 hoac d8 (tren cao)
+    # 15. Di chuyển đến vị trí d1 hoặc d8 (trên cao)
     # await pub_feedback(goal_id=goal_id, step="placing_Rook_piece", step_details=f"moving_to_{rook_position}", progress=0.90,
                     #    estimated_time=1.5,
                     #    position_info={"moving_to": f"{rook_position}", "purpose": f"approach_{rook_position}"})
@@ -676,7 +683,7 @@ async def queenside_castle_async(from_piece, _from, to_piece, to, goal_id=None):
     # await pub_feedback(goal_id=goal_id, step="placing_Rook_piece", step_details=f"placing_piece_at_{rook_position}",
                     #    progress=0.98, estimated_time=0.5,
                     #    position_info={"moving_to": f"{rook_position}", "purpose": "place_Rook_piece"})
-    error = robot.MoveGripper(gripper_id, 0, 50, 50, gripper_max_time, gripper_block, 0, 0, 0, 0)
+    error = robot.MoveGripper(gripper_id, 0, robot_config['gripper_speed'], robot_config['gripper_force'], gripper_max_time, gripper_block, 0, 0, 0, 0)
 
     # 18. Nâng lên khỏi bàn cờ
     # await pub_feedback(goal_id=goal_id, step="finalizing", step_details="lifting_from_{rook_position}", progress=0.99,
@@ -713,12 +720,55 @@ async def queenside_castle_async(from_piece, _from, to_piece, to, goal_id=None):
 #     await C.subscribe([
 #         ('robot/move_piece/goal', QOS_1),
 # #         # ('/robot/move_piece/cancel', QOS_1),
-        
-        
+
+
 #     ])
 # tcp_ip = '100.99.22.52'
 tcp = 'localhost'
 # tcp = '127.0.0.1'
+
+def handle_robot_command(payload):
+    """Handle robot control commands from server"""
+    global robot_config
+
+    command_type = payload.get('CommandType')
+    command_payload = payload.get('Payload', {})
+
+    if command_type == 'update_config':
+        print(f"Updating robot config...")
+
+        # Update speed
+        if 'speed' in command_payload:
+            robot_config['speed'] = command_payload['speed']
+            robot.SetSpeed(command_payload['speed'])
+            print(f"Speed: {command_payload['speed']}")
+
+        # Update gripper speed
+        if 'gripperSpeed' in command_payload:
+            robot_config['gripper_speed'] = command_payload['gripperSpeed']
+            print(f"Gripper Speed: {command_payload['gripperSpeed']}")
+
+        # Update gripper force
+        if 'gripperForce' in command_payload:
+            robot_config['gripper_force'] = command_payload['gripperForce']
+            print(f"Gripper Force: {command_payload['gripperForce']}")
+
+        # Update max speed
+        if 'maxSpeed' in command_payload:
+            robot_config['max_speed'] = command_payload['maxSpeed']
+            print(f"Max Speed: {command_payload['maxSpeed']}")
+
+        print(f"Config updated successfully: {robot_config}")
+
+    elif command_type == 'set_speed':
+        speed = command_payload.get('speed')
+        if speed:
+            robot_config['speed'] = speed
+            robot.SetSpeed(speed)
+            print(f"Speed set to: {speed}")
+
+    else:
+        print(f"Unknown command type: {command_type}")
 
 async def tcp_client():
     reader, writer = await asyncio.open_connection(tcp_ip, 8080)
@@ -728,54 +778,62 @@ async def tcp_client():
         "type": "robot_identify",
         "robot_id": "chess_robot_middleware"
     }
-         
-    writer.write(json.dumps(identify_message).encode('utf-8') + b'\n')   
-    await writer.drain() # Đảm bảo dữ liệu đã được gửi đi
-        
-        # Đọc phản hồi
-        # data = await reader.read(1024)
-        # print(f"Nhận được: {data.decode('utf-8')}")
-        # await asyncio.sleep(10)
 
-        # print("🔌 Đóng kết nối.")
-        # writer.close()
-        # await writer.wait_closed()
+    writer.write(json.dumps(identify_message).encode('utf-8') + b'\n')
+    await writer.drain() # Gửi báo dữ liệu đã được gửi đi
 
-   
+    # Đọc phản hồi
+    # data = await reader.read(1024)
+    # print(f"Nhận được: {data.decode('utf-8')}")
+    # await asyncio.sleep(10)
+
+    # writer.close()
+    # await writer.wait_closed()
+
     while True:
-        
         data = await reader.read(1024)
-        print(f"Nhận được: {data}")
-        payload = json.loads(data)
-        if not payload.get('move'):
-            print(f"Message không phải move command, bỏ qua: {payload}")
-            continue
-        from_piece = payload.get('move').get('from_piece')
-        _from = payload.get('move').get('from')
-        to_piece = payload.get('move').get('to_piece')
-        to = payload.get('move').get('to')
-        goal_id = payload.get('goal_id')
-        type = payload.get('move').get('type')
+        if not data:
+            break
 
-        if type == 'attack':
-            result = await attack_async(from_piece, _from, to_piece, to, goal_id)
-            print("result:", result)
-        elif type == 'move':
-            result = await move_async(from_piece, _from, to_piece,to, goal_id)
-            print("result:", result)
-        elif type == 'castle':
-            if to == 'h1' or to == 'h8':
-                result = await kingside_castle_async(from_piece, _from, to_piece, to, goal_id)
-                print("kingside_castle result:", result)
+        print(f"Received: {data}")
+
+        try:
+            payload = json.loads(data)
+
+            # Handle chess move commands
+            if payload.get('move'):
+                from_piece = payload.get('move').get('from_piece')
+                _from = payload.get('move').get('from')
+                to_piece = payload.get('move').get('to_piece')
+                to = payload.get('move').get('to')
+                goal_id = payload.get('goal_id')
+                move_type = payload.get('move').get('type')
+
+                if move_type == 'attack':
+                    result = await attack_async(from_piece, _from, to_piece, to, goal_id)
+                    print("result:", result)
+                elif move_type == 'move':
+                    result = await move_async(from_piece, _from, to_piece, to, goal_id)
+                    print("result:", result)
+                elif move_type == 'castle':
+                    if to == 'h1' or to == 'h8':
+                        result = await kingside_castle_async(from_piece, _from, to_piece, to, goal_id)
+                        print("kingside_castle result:", result)
+                    else:
+                        result = await queenside_castle_async(from_piece, _from, to_piece, to, goal_id)
+                        print("queenside_castle result:", result)
+
+            # Handle robot control commands
+            elif payload.get('CommandType'):
+                handle_robot_command(payload)
+
             else:
-                result = await queenside_castle_async(from_piece, _from, to_piece, to, goal_id)
-                print("queenside_castle result:", result)
-            # robot.CloseRPC()
-            # if topic == '/robot/move_piece/goal':
-            #     handle_goal(payload)
-            # elif topic == '/robot/move_piece/cancel':
-            #     handle_cancel(payload)
-            # print("%d:  %s => %s" % (i, topic, payload))
+                print(f"Unknown message format: {payload}")
+
+        except json.JSONDecodeError as e:
+            print(f"JSON parse error: {e}")
+        except Exception as e:
+            print(f"Error processing message: {e}")
 
     robot.CloseRPC()
     # writer.close()
